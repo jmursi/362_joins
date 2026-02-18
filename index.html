@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACS 362: SQL Joins</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f0f0; }
+
+  .slideshow { width: 100%; max-width: 960px; margin: 0 auto; }
+
+  .slide {
+    display: none;
+    background: #ffffff;
+    min-height: 540px;
+    padding: 40px 50px;
+    position: relative;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    margin: 20px auto;
+    overflow: hidden;
+  }
+  .slide.active { display: flex; flex-direction: column; }
+
+  /* Accent bar top */
+  .slide::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #1565C0, #FF6F00);
+  }
+
+  h1 { color: #1565C0; font-size: 2rem; margin-bottom: 10px; }
+  h2 { color: #1565C0; font-size: 1.5rem; margin-bottom: 16px; border-left: 5px solid #FF6F00; padding-left: 12px; }
+  h3 { color: #FF6F00; font-size: 1.1rem; margin-bottom: 8px; }
+  p { color: #333; font-size: 0.95rem; line-height: 1.6; margin-bottom: 10px; }
+
+  .subtitle { color: #FF6F00; font-size: 1.1rem; margin-bottom: 6px; }
+  .tagline { color: #555; font-size: 0.9rem; font-style: italic; }
+
+  ul { color: #333; font-size: 0.9rem; line-height: 1.8; margin-left: 20px; }
+  ul li { margin-bottom: 4px; }
+  li::marker { color: #FF6F00; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; flex: 1; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; flex: 1; }
+
+  .card {
+    background: #EEF4FF;
+    border-radius: 8px;
+    padding: 16px;
+    border-left: 4px solid #1565C0;
+  }
+  .card.orange { border-left-color: #FF6F00; background: #FFF3E0; }
+  .card.green { border-left-color: #2E7D32; background: #E8F5E9; }
+
+  pre {
+    background: #1a1a2e;
+    color: #00e5ff;
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 10px 0;
+    flex: 1;
+  }
+  code { font-family: 'Consolas', 'Courier New', monospace; }
+
+  .keyword { color: #ff9d00; font-weight: bold; }
+  .comment { color: #6a9955; }
+  .string { color: #ce9178; }
+
+  .badge {
+    display: inline-block;
+    background: #1565C0;
+    color: white;
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: 0.75rem;
+    margin: 3px;
+    font-weight: bold;
+  }
+  .badge.orange { background: #FF6F00; }
+
+  .venn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 16px 0;
+  }
+  .circle {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; font-weight: bold; color: white;
+    text-align: center; padding: 8px;
+  }
+  .c-blue { background: rgba(21,101,192,0.7); }
+  .c-orange { background: rgba(255,111,0,0.7); }
+  .c-overlap { margin: 0 -20px; z-index:1; background: rgba(130,60,100,0.7); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin: 10px 0; }
+  th { background: #1565C0; color: white; padding: 8px 10px; text-align: left; }
+  td { padding: 7px 10px; border-bottom: 1px solid #ddd; color: #333; }
+  tr:nth-child(even) td { background: #f5f8ff; }
+  tr:hover td { background: #fff3e0; }
+
+  .highlight-row td { background: #fff3e0 !important; font-weight: bold; color: #FF6F00; }
+
+  .slide-footer {
+    margin-top: auto;
+    padding-top: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #eee;
+  }
+  .slide-num { color: #aaa; font-size: 0.75rem; }
+  .course-tag { color: #1565C0; font-size: 0.75rem; font-weight: bold; }
+
+  /* Title slide special */
+  .title-slide {
+    background: linear-gradient(135deg, #ffffff 0%, #EEF4FF 100%);
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+  .title-slide h1 { font-size: 2.5rem; }
+
+  .join-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .join-box {
+    background: linear-gradient(135deg, #EEF4FF, #ffffff);
+    border: 2px solid #1565C0;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: #1565C0;
+    font-weight: bold;
+  }
+  .join-box.alt { border-color: #FF6F00; color: #FF6F00; background: linear-gradient(135deg, #FFF3E0, #ffffff); }
+
+  /* MCQ styles */
+  .mcq-question { background: #EEF4FF; border-radius: 8px; padding: 16px; margin-bottom: 14px; }
+  .mcq-question p { font-weight: bold; color: #1565C0; margin-bottom: 8px; }
+  .mcq-options { list-style: none; margin: 0; }
+  .mcq-options li { padding: 4px 0; color: #333; font-size: 0.88rem; }
+  .toggle-btn {
+    background: #FF6F00;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 5px 14px;
+    cursor: pointer;
+    font-size: 0.78rem;
+    margin-top: 8px;
+  }
+  .answer-box {
+    display: none;
+    margin-top: 8px;
+    background: #E8F5E9;
+    border-left: 4px solid #2E7D32;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    color: #2E7D32;
+    font-weight: bold;
+  }
+
+  /* Navigation */
+  .nav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    padding: 12px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin: 0 auto 20px;
+    max-width: 960px;
+  }
+  .nav button {
+    background: #1565C0;
+    color: white;
+    border: none;
+    padding: 8px 24px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background 0.2s;
+  }
+  .nav button:hover { background: #FF6F00; }
+  .nav button:disabled { background: #ccc; cursor: default; }
+  #slide-indicator { color: #555; font-size: 0.9rem; min-width: 80px; text-align: center; }
+
+  .progress-bar {
+    height: 4px;
+    background: #ddd;
+    border-radius: 2px;
+    max-width: 960px;
+    margin: 0 auto 4px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #1565C0, #FF6F00);
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+
+  .big-stat { font-size: 2.5rem; font-weight: bold; color: #1565C0; }
+  .big-stat span { font-size: 1rem; color: #FF6F00; }
+
+  .tip-box {
+    background: #FFF3E0;
+    border: 1px dashed #FF6F00;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    color: #555;
+    margin-top: 10px;
+  }
+  .tip-box strong { color: #FF6F00; }
+
+  .step { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+  .step-num {
+    background: #1565C0;
+    color: white;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; font-size: 0.85rem; flex-shrink: 0;
+  }
+  .step-num.orange { background: #FF6F00; }
+  .step-content { font-size: 0.88rem; color: #333; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progress" style="width:2.2%"></div></div>
+
+<div class="nav">
+  <button id="prevBtn" onclick="changeSlide(-1)" disabled>← Prev</button>
+  <span id="slide-indicator">1 / 45</span>
+  <button id="nextBtn" onclick="changeSlide(1)">Next →</button>
+</div>
+
+<div class="slideshow">
+
+<!-- SLIDE 1: Title -->
+<div class="slide title-slide active">
+  <div style="margin-bottom:20px;">
+    <div style="font-size:3rem;">🗄️</div>
+  </div>
+  <div class="badge" style="margin-bottom:12px;">ACS 362 · Database Systems</div>
+  <h1>SQL JOINS</h1>
+  <p class="subtitle" style="font-size:1.3rem; margin:10px 0;">Understanding How to Combine Data from Multiple Tables</p>
+  <p class="tagline" style="margin-top:16px;">Platform: SQLiteOnline &nbsp;|&nbsp; Tools: Live SQL Demos &nbsp;|&nbsp; Context: Kenya 🇰🇪</p>
+  <div style="margin-top:24px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+    <span class="badge">INNER JOIN</span><span class="badge orange">LEFT JOIN</span>
+    <span class="badge">RIGHT JOIN</span><span class="badge orange">FULL OUTER JOIN</span>
+    <span class="badge">CROSS JOIN</span><span class="badge orange">NATURAL JOIN</span>
+    <span class="badge">EQUI JOIN</span><span class="badge orange">EXCLUDING JOINS</span>
+  </div>
+  <div class="slide-footer">
+    <span class="course-tag">ACS 362</span>
+    <span class="slide-num">1 / 45</span>
+  </div>
+</div>
+
+<!-- SLIDE 2: Today's Focus -->
+<div class="slide">
+  <h2>Today's Focus 🎯</h2>
+  <div class="two-col" style="margin-top:10px;">
+    <div>
+      <div class="card" style="margin-bottom:12px;">
+        <h3>📚 What We'll Learn</h3>
+        <ul>
+          <li>9 types of SQL Joins</li>
+          <li>When to use each join type</li>
+          <li>Working with 3 linked tables</li>
+          <li>Real Kenyan data examples</li>
+        </ul>
+      </div>
+      <div class="card orange">
+        <h3>🛠️ Tools</h3>
+        <ul>
+          <li>SQLiteOnline.com</li>
+          <li>Live SQL demos</li>
+          <li>Copy-paste ready code</li>
+          <li>10-question MCQ at the end</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="card green">
+        <h3>📊 Our Scenario</h3>
+        <p style="font-size:0.85rem; margin-top:6px;">We'll work with a Kenyan University Management System tracking:</p>
+        <ul style="margin-top:8px;">
+          <li>🧑‍🎓 <strong>Students</strong> (from various counties)</li>
+          <li>📘 <strong>Courses</strong> (offered by departments)</li>
+          <li>📋 <strong>Enrollments</strong> (who takes what)</li>
+        </ul>
+      </div>
+      <div class="tip-box" style="margin-top:12px;">
+        <strong>💡 Why Joins?</strong> Real data lives in multiple tables. Joins bring it together without duplicating data — the core of relational databases!
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer">
+    <span class="course-tag">ACS 362</span><span class="slide-num">2 / 45</span>
+  </div>
+</div>
+
+<!-- SLIDE 3: Why Multiple Tables? -->
+<div class="slide">
+  <h2>Why Do We Use Multiple Tables?</h2>
+  <div class="two-col">
+    <div>
+      <p>Imagine storing all student info, course info, and enrollment in ONE table:</p>
+      <table style="margin-top:10px; font-size:0.75rem;">
+        <tr><th>Std_Name</th><th>County</th><th>Course</th><th>Dept</th><th>Grade</th></tr>
+        <tr><td>Kamau</td><td>Nairobi</td><td>Database</td><td>CS</td><td>A</td></tr>
+        <tr><td>Kamau</td><td>Nairobi</td><td>Networks</td><td>CS</td><td>B</td></tr>
+        <tr><td>Kamau</td><td>Nairobi</td><td>AI</td><td>CS</td><td>A-</td></tr>
+      </table>
+      <div class="card" style="margin-top:12px;">
+        <h3>❌ Problems</h3>
+        <ul>
+          <li>Data duplication (Kamau's county repeated)</li>
+          <li>Update anomalies</li>
+          <li>Wasted storage</li>
+          <li>Inconsistency risk</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="card orange">
+        <h3>✅ Solution: Separate Tables + JOINS</h3>
+        <ul style="margin-top:6px;">
+          <li>Students table — who they are</li>
+          <li>Courses table — what exists</li>
+          <li>Enrollments table — who takes what</li>
+        </ul>
+      </div>
+      <div style="text-align:center; margin-top:20px; padding:16px; background:#EEF4FF; border-radius:8px;">
+        <div style="font-size:1rem; color:#1565C0; font-weight:bold;">Students 🧑‍🎓</div>
+        <div style="font-size:1.5rem; color:#FF6F00; margin:6px 0;">⇅ JOIN ⇅</div>
+        <div style="font-size:1rem; color:#1565C0; font-weight:bold;">Enrollments 📋</div>
+        <div style="font-size:1.5rem; color:#FF6F00; margin:6px 0;">⇅ JOIN ⇅</div>
+        <div style="font-size:1rem; color:#1565C0; font-weight:bold;">Courses 📘</div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">3 / 45</span></div>
+</div>
+
+<!-- SLIDE 4: Database Setup - Create Tables -->
+<div class="slide">
+  <h2>🛠️ Step 1: Create Our Tables (SQLiteOnline)</h2>
+  <p style="margin-bottom:8px; color:#555; font-size:0.85rem;">Open <strong>sqliteonline.com</strong> → Click <em>SQLite</em> → paste this code and click <strong>Run ▶</strong></p>
+  <pre><code><span class="comment">-- 🏛️ KENYAN UNIVERSITY MANAGEMENT SYSTEM</span>
+
+<span class="keyword">CREATE TABLE</span> Students (
+  student_id   <span class="keyword">INTEGER PRIMARY KEY</span>,
+  full_name    <span class="keyword">TEXT NOT NULL</span>,
+  county       <span class="keyword">TEXT</span>,
+  email        <span class="keyword">TEXT</span>
+);
+
+<span class="keyword">CREATE TABLE</span> Courses (
+  course_id    <span class="keyword">INTEGER PRIMARY KEY</span>,
+  course_name  <span class="keyword">TEXT NOT NULL</span>,
+  department   <span class="keyword">TEXT</span>,
+  credits      <span class="keyword">INTEGER</span>
+);
+
+<span class="keyword">CREATE TABLE</span> Enrollments (
+  enroll_id    <span class="keyword">INTEGER PRIMARY KEY</span>,
+  student_id   <span class="keyword">INTEGER</span>,
+  course_id    <span class="keyword">INTEGER</span>,
+  grade        <span class="keyword">TEXT</span>,
+  <span class="keyword">FOREIGN KEY</span>(student_id) <span class="keyword">REFERENCES</span> Students(student_id),
+  <span class="keyword">FOREIGN KEY</span>(course_id)  <span class="keyword">REFERENCES</span> Courses(course_id)
+);</code></pre>
+  <div class="tip-box">
+    <strong>✅ Expected:</strong> You should see 3 tables appear in the left panel: Students, Courses, Enrollments
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">4 / 45</span></div>
+</div>
+
+<!-- SLIDE 5: Insert Data -->
+<div class="slide">
+  <h2>🛠️ Step 2: Insert Kenyan Data</h2>
+  <pre><code><span class="comment">-- 🧑‍🎓 Students from various Kenyan counties</span>
+<span class="keyword">INSERT INTO</span> Students <span class="keyword">VALUES</span>
+(1, <span class="string">'Kamau Njoroge'</span>,   <span class="string">'Nairobi'</span>,   <span class="string">'kamau@uni.ac.ke'</span>),
+(2, <span class="string">'Aisha Omondi'</span>,    <span class="string">'Mombasa'</span>,   <span class="string">'aisha@uni.ac.ke'</span>),
+(3, <span class="string">'Chebet Rotich'</span>,   <span class="string">'Uasin Gishu'</span>,<span class="string">'chebet@uni.ac.ke'</span>),
+(4, <span class="string">'Mwangi Kariuki'</span>,  <span class="string">'Kiambu'</span>,    <span class="string">'mwangi@uni.ac.ke'</span>),
+(5, <span class="string">'Zawadi Hassan'</span>,   <span class="string">'Kwale'</span>,     <span class="string">'zawadi@uni.ac.ke'</span>),
+(6, <span class="string">'Kipchoge Mutai'</span>,  <span class="string">'Nandi'</span>,     NULL);
+
+<span class="comment">-- 📘 Courses offered</span>
+<span class="keyword">INSERT INTO</span> Courses <span class="keyword">VALUES</span>
+(101, <span class="string">'Database Systems'</span>,    <span class="string">'Computer Science'</span>, 3),
+(102, <span class="string">'Networking'</span>,           <span class="string">'Computer Science'</span>, 3),
+(103, <span class="string">'Artificial Intelligence'</span>,<span class="string">'Computer Science'</span>, 4),
+(104, <span class="string">'Business Finance'</span>,     <span class="string">'Business'</span>,         3),
+(105, <span class="string">'Swahili Literature'</span>,   <span class="string">'Languages'</span>,        2);
+
+<span class="comment">-- 📋 Enrollments (note: not all students enrolled, not all courses taken)</span>
+<span class="keyword">INSERT INTO</span> Enrollments <span class="keyword">VALUES</span>
+(1, 1, 101, <span class="string">'A'</span>),
+(2, 1, 102, <span class="string">'B+'</span>),
+(3, 2, 101, <span class="string">'A-'</span>),
+(4, 3, 103, <span class="string">'B'</span>),
+(5, 4, 101, <span class="string">'A'</span>),
+(6, 4, 104, <span class="string">'B-'</span>),
+(7, 5, 105, <span class="string">'A'</span>);</code></pre>
+  <div class="tip-box"><strong>Note:</strong> Kipchoge (student 6) has NO enrollments. Course 103 (AI) has only 1 enrollment. This is intentional — it'll reveal the difference between join types!</div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">5 / 45</span></div>
+</div>
+
+<!-- SLIDE 6: Verify Data -->
+<div class="slide">
+  <h2>🛠️ Step 3: Verify Your Data</h2>
+  <div class="two-col">
+    <div>
+      <pre><code><span class="comment">-- Check all tables</span>
+<span class="keyword">SELECT</span> * <span class="keyword">FROM</span> Students;
+<span class="keyword">SELECT</span> * <span class="keyword">FROM</span> Courses;
+<span class="keyword">SELECT</span> * <span class="keyword">FROM</span> Enrollments;</code></pre>
+      <p style="margin-top:10px; font-size:0.85rem; color:#555;">Expected Results:</p>
+      <table style="font-size:0.78rem;">
+        <tr><th>student_id</th><th>full_name</th><th>county</th></tr>
+        <tr><td>1</td><td>Kamau Njoroge</td><td>Nairobi</td></tr>
+        <tr><td>2</td><td>Aisha Omondi</td><td>Mombasa</td></tr>
+        <tr><td>3</td><td>Chebet Rotich</td><td>Uasin Gishu</td></tr>
+        <tr><td>4</td><td>Mwangi Kariuki</td><td>Kiambu</td></tr>
+        <tr><td>5</td><td>Zawadi Hassan</td><td>Kwale</td></tr>
+        <tr><td>6</td><td>Kipchoge Mutai</td><td>Nandi</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:12px;">
+        <h3>📊 Our Data Summary</h3>
+        <ul>
+          <li>6 students from 6 counties</li>
+          <li>5 courses across 3 departments</li>
+          <li>7 enrollment records</li>
+          <li>Kipchoge has 0 enrollments</li>
+          <li>Course 103 (AI): 1 enroll</li>
+          <li>Course 102: 1 enroll (Kamau)</li>
+          <li>Course 105: 1 enroll (Zawadi)</li>
+        </ul>
+      </div>
+      <div class="tip-box">
+        <strong>💡 Pro Tip:</strong> Run each SELECT separately by selecting just that line and pressing Ctrl+Enter in SQLiteOnline
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">6 / 45</span></div>
+</div>
+
+<!-- SLIDE 7: Join Types Overview -->
+<div class="slide">
+  <h2>SQL Join Types — The Big Picture</h2>
+  <p style="margin-bottom:16px; font-size:0.9rem; color:#555;">All joins answer the question: <em>"How should I combine rows from Table A and Table B?"</em></p>
+  <div class="join-grid">
+    <div class="join-box">🔗 INNER JOIN<br><small>Only matching rows</small></div>
+    <div class="join-box alt">🌿 NATURAL JOIN<br><small>Auto-match same col names</small></div>
+    <div class="join-box">⬅️ LEFT JOIN<br><small>All left + matched right</small></div>
+    <div class="join-box alt">➡️ RIGHT JOIN<br><small>All right + matched left</small></div>
+    <div class="join-box">↔️ FULL OUTER JOIN<br><small>All rows from both</small></div>
+    <div class="join-box alt">⬅️❌ LEFT EXCL<br><small>Left only, no matches</small></div>
+    <div class="join-box">❌➡️ RIGHT EXCL<br><small>Right only, no matches</small></div>
+    <div class="join-box alt">❌↔️❌ FULL EXCL<br><small>No matches from either</small></div>
+    <div class="join-box">✖️ CROSS JOIN<br><small>Every combo possible</small></div>
+  </div>
+  <div class="tip-box" style="margin-top:16px;">
+    <strong>Memory Trick 🧠:</strong> Think of two circles (Venn diagram). INNER = overlap only. LEFT = left circle fully. RIGHT = right circle fully. FULL = both circles.
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">7 / 45</span></div>
+</div>
+
+<!-- SLIDE 8: INNER JOIN Theory -->
+<div class="slide">
+  <h2>1️⃣ INNER JOIN — Theory</h2>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <h3>📖 Definition</h3>
+        <p>Returns only rows where there is a <strong>match in BOTH tables</strong>. Non-matching rows are excluded.</p>
+      </div>
+      <div class="venn" style="margin-top:20px;">
+        <div class="circle c-blue" style="opacity:0.3;">Students</div>
+        <div class="circle c-overlap" style="background:rgba(21,101,192,0.9); margin:0 -20px; z-index:2;">Match</div>
+        <div class="circle c-orange" style="opacity:0.3;">Courses</div>
+      </div>
+      <p style="text-align:center; font-size:0.8rem; color:#555;">Only the intersection is returned</p>
+    </div>
+    <div>
+      <div class="card orange">
+        <h3>🇰🇪 Real Example</h3>
+        <p style="font-size:0.85rem;">Show only students who are actually enrolled in courses — no one without enrollments, no course without students.</p>
+      </div>
+      <div class="card" style="margin-top:12px;">
+        <h3>📝 Syntax</h3>
+        <pre style="margin:6px 0; font-size:0.75rem;"><code><span class="keyword">SELECT</span> columns
+<span class="keyword">FROM</span> TableA
+<span class="keyword">INNER JOIN</span> TableB
+  <span class="keyword">ON</span> TableA.key = TableB.key;</code></pre>
+      </div>
+      <div class="tip-box" style="margin-top:10px;">
+        <strong>Remember:</strong> Kipchoge will disappear — he has no enrollment!
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">8 / 45</span></div>
+</div>
+
+<!-- SLIDE 9: INNER JOIN Practice -->
+<div class="slide">
+  <h2>1️⃣ INNER JOIN — Practice</h2>
+  <pre><code><span class="comment">-- Show students and the courses they are enrolled in</span>
+<span class="keyword">SELECT</span>
+  s.full_name   <span class="keyword">AS</span> Student,
+  s.county,
+  c.course_name <span class="keyword">AS</span> Course,
+  c.department,
+  e.grade
+<span class="keyword">FROM</span> Enrollments e
+<span class="keyword">INNER JOIN</span> Students s <span class="keyword">ON</span> e.student_id = s.student_id
+<span class="keyword">INNER JOIN</span> Courses  c <span class="keyword">ON</span> e.course_id  = c.course_id
+<span class="keyword">ORDER BY</span> s.full_name;</code></pre>
+  <table style="font-size:0.8rem; margin-top:6px;">
+    <tr><th>Student</th><th>County</th><th>Course</th><th>Department</th><th>Grade</th></tr>
+    <tr><td>Aisha Omondi</td><td>Mombasa</td><td>Database Systems</td><td>Computer Science</td><td>A-</td></tr>
+    <tr><td>Chebet Rotich</td><td>Uasin Gishu</td><td>Artificial Intelligence</td><td>Computer Science</td><td>B</td></tr>
+    <tr><td>Kamau Njoroge</td><td>Nairobi</td><td>Database Systems</td><td>Computer Science</td><td>A</td></tr>
+    <tr><td>Kamau Njoroge</td><td>Nairobi</td><td>Networking</td><td>Computer Science</td><td>B+</td></tr>
+    <tr><td>Mwangi Kariuki</td><td>Kiambu</td><td>Business Finance</td><td>Business</td><td>B-</td></tr>
+    <tr><td>Mwangi Kariuki</td><td>Kiambu</td><td>Database Systems</td><td>Computer Science</td><td>A</td></tr>
+    <tr><td>Zawadi Hassan</td><td>Kwale</td><td>Swahili Literature</td><td>Languages</td><td>A</td></tr>
+  </table>
+  <div class="tip-box"><strong>🔍 Observe:</strong> Kipchoge Mutai (Nandi) is missing — no enrollment! Only 7 rows returned (= 7 enrollment records).</div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">9 / 45</span></div>
+</div>
+
+<!-- SLIDE 10: NATURAL JOIN -->
+<div class="slide">
+  <h2>2️⃣ NATURAL JOIN — Theory & Practice</h2>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <h3>📖 What is NATURAL JOIN?</h3>
+        <p>Automatically joins tables on ALL columns that share the <strong>same name</strong>. No ON clause needed. SQLite supports it.</p>
+      </div>
+      <div class="card orange" style="margin-top:12px;">
+        <h3>⚠️ Warning</h3>
+        <p>Can produce unexpected results if multiple columns share names accidentally. Always know your schema!</p>
+      </div>
+      <div class="tip-box" style="margin-top:12px;">
+        <strong>Our tables share:</strong> student_id (Students ↔ Enrollments), course_id (Courses ↔ Enrollments)
+      </div>
+    </div>
+    <div>
+      <pre><code><span class="comment">-- NATURAL JOIN example</span>
+<span class="keyword">SELECT</span>
+  s.full_name,
+  s.county,
+  e.grade
+<span class="keyword">FROM</span> Students s
+<span class="keyword">NATURAL JOIN</span> Enrollments e;
+
+<span class="comment">-- Equivalent INNER JOIN:</span>
+<span class="keyword">SELECT</span>
+  s.full_name,
+  s.county,
+  e.grade
+<span class="keyword">FROM</span> Students s
+<span class="keyword">INNER JOIN</span> Enrollments e
+  <span class="keyword">ON</span> s.student_id = e.student_id;</code></pre>
+      <div class="card" style="margin-top:10px;">
+        <h3>💡 Result</h3>
+        <p style="font-size:0.85rem;">Same as INNER JOIN — only enrolled students shown. No Kipchoge!</p>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">10 / 45</span></div>
+</div>
+
+<!-- SLIDE 11: LEFT JOIN Theory -->
+<div class="slide">
+  <h2>3️⃣ LEFT JOIN — Theory</h2>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <h3>📖 Definition</h3>
+        <p>Returns <strong>ALL rows from the LEFT table</strong>, plus matched rows from the right table. Where there's no match, right-side columns show <code>NULL</code>.</p>
+      </div>
+      <div class="venn" style="margin-top:20px; gap:4px;">
+        <div class="circle c-blue" style="background:rgba(21,101,192,0.9);">ALL<br>Students</div>
+        <div class="circle c-orange" style="opacity:0.3; margin-left:-20px;">Courses</div>
+      </div>
+      <p style="text-align:center; font-size:0.8rem; color:#555;">Full left circle returned</p>
+    </div>
+    <div>
+      <div class="card orange">
+        <h3>🇰🇪 Real Example</h3>
+        <p style="font-size:0.85rem;">Show ALL students — whether enrolled or not. Kipchoge will appear with NULL for course info.</p>
+      </div>
+      <div class="card" style="margin-top:12px;">
+        <h3>🎯 Use Cases</h3>
+        <ul>
+          <li>Find students NOT enrolled</li>
+          <li>List all products (sold or not)</li>
+          <li>Show all counties with/without hospitals</li>
+        </ul>
+      </div>
+      <div class="tip-box" style="margin-top:10px;">
+        <strong>Key:</strong> LEFT table = the one written first (after FROM)
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">11 / 45</span></div>
+</div>
+
+<!-- SLIDE 12: LEFT JOIN Practice -->
+<div class="slide">
+  <h2>3️⃣ LEFT JOIN — Practice</h2>
+  <pre><code><span class="comment">-- Show ALL students, with enrollment info (NULL if not enrolled)</span>
+<span class="keyword">SELECT</span>
+  s.full_name <span class="keyword">AS</span> Student,
+  s.county,
+  c.course_name <span class="keyword">AS</span> Course,
+  e.grade
+<span class="keyword">FROM</span> Students s
+<span class="keyword">LEFT JOIN</span> Enrollments e <span class="keyword">ON</span> s.student_id = e.student_id
+<span class="keyword">LEFT JOIN</span> Courses c     <span class="keyword">ON</span> e.course_id  = c.course_id
+<span class="keyword">ORDER BY</span> s.full_name;</code></pre>
+  <table style="font-size:0.8rem; margin-top:6px;">
+    <tr><th>Student</th><th>County</th><th>Course</th><th>Grade</th></tr>
+    <tr><td>Aisha Omondi</td><td>Mombasa</td><td>Database Systems</td><td>A-</td></tr>
+    <tr><td>Chebet Rotich</td><td>Uasin Gishu</td><td>Artificial Intelligence</td><td>B</td></tr>
+    <tr><td>Kamau Njoroge</td><td>Nairobi</td><td>Database Systems</td><td>A</td></tr>
+    <tr><td>Kamau Njoroge</td><td>Nairobi</td><td>Networking</td><td>B+</td></tr>
+    <tr class="highlight-row"><td>Kipchoge Mutai</td><td>Nandi</td><td>NULL</td><td>NULL</td></tr>
+    <tr><td>Mwangi Kariuki</td><td>Kiambu</td><td>Database Systems</td><td>A</td></tr>
+    <tr><td>Mwangi Kariuki</td><td>Kiambu</td><td>Business Finance</td><td>B-</td></tr>
+    <tr><td>Zawadi Hassan</td><td>Kwale</td><td>Swahili Literature</td><td>A</td></tr>
+  </table>
+  <div class="tip-box"><strong>🔍 Observe:</strong> Kipchoge appears with NULL — he's in the system but not enrolled. This is the power of LEFT JOIN!</div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">12 / 45</span></div>
+</div>
+
+<!-- SLIDE 13: RIGHT JOIN Theory -->
+<div class="slide">
+  <h2>4️⃣ RIGHT JOIN — Theory</h2>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <h3>📖 Definition</h3>
+        <p>Returns <strong>ALL rows from the RIGHT table</strong>, plus matched rows from the left table. Where there's no match, left-side columns show <code>NULL</code>.</p>
+      </div>
+      <div class="venn" style="margin-top:20px;">
+        <div class="circle c-blue" style="opacity:0.3;">Students</div>
+        <div class="circle c-orange" style="background:rgba(255,111,0,0.9); margin-left:-20px;">ALL<br>Courses</div>
+      </div>
+      <div class="tip-box" style="margin-top:12px;">
+        <strong>⚠️ SQLite Note:</strong> SQLite does NOT natively support RIGHT JOIN! We simulate it by swapping table order with LEFT JOIN.
+      </div>
+    </div>
+    <div>
+      <div class="card orange">
+        <h3>🇰🇪 Real Example</h3>
+        <p style="font-size:0.85rem;">Show ALL courses — whether anyone is enrolled or not. "Networking" has only 1 student but will still appear.</p>
+      </div>
+      <pre style="margin-top:12px;"><code><span class="comment">-- RIGHT JOIN simulation in SQLite</span>
+<span class="comment">-- Swap tables and use LEFT JOIN</span>
+<span class="keyword">SELECT</span>
+  s.full_name <span class="keyword">AS</span> Student,
+  c.course_name <span class="keyword">AS</span> Course,
+  e.grade
+<span class="keyword">FROM</span> Courses c
+<span class="keyword">LEFT JOIN</span> Enrollments e
+  <span class="keyword">ON</span> c.course_id = e.course_id
+<span class="keyword">LEFT JOIN</span> Students s
+  <span class="keyword">ON</span> e.student_id = s.student_id
+<span class="keyword">ORDER BY</span> c.course_name;</code></pre>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">13 / 45</span></div>
+</div>
+
+<!-- SLIDE 14: RIGHT JOIN Results -->
+<div class="slide">
+  <h2>4️⃣ RIGHT JOIN — Results</h2>
+  <pre><code><span class="comment">-- All courses + their enrolled students (NULL if no student enrolled)</span>
+<span class="keyword">SELECT</span>
+  c.course_name <span class="keyword">AS</span> Course,
+  c.department,
+  s.full_name   <span class="keyword">AS</span> Student,
+  e.grade
+<span class="keyword">FROM</span> Courses c
+<span class="keyword">LEFT JOIN</span> Enrollments e <span class="keyword">ON</span> c.course_id  = e.course_id
+<span class="keyword">LEFT JOIN</span> Students s    <span class="keyword">ON</span> e.student_id = s.student_id
+<span class="keyword">ORDER BY</span> c.course_name;</code></pre>
+  <table style="font-size:0.8rem; margin-top:8px;">
+    <tr><th>Course</th><th>Department</th><th>Student</th><th>Grade</th></tr>
+    <tr><td>Artificial Intelligence</td><td>Computer Science</td><td>Chebet Rotich</td><td>B</td></tr>
+    <tr><td>Business Finance</td><td>Business</td><td>Mwangi Kariuki</td><td>B-</td></tr>
+    <tr><td>Database Systems</td><td>Computer Science</td><td>Kamau Njoroge</td><td>A</td></tr>
+    <tr><td>Database Systems</td><td>Computer Science</td><td>Aisha Omondi</td><td>A-</td></tr>
+    <tr><td>Database Systems</td><td>Computer Science</td><td>Mwangi Kariuki</td><td>A</td></tr>
+    <tr><td>Networking</td><td>Computer Science</td><td>Kamau Njoroge</td><td>B+</td></tr>
+    <tr><td>Swahili Literature</td><td>Languages</td><td>Zawadi Hassan</td><td>A</td></tr>
+  </table>
+  <div class="tip-box"><strong>🔍 Observe:</strong> All 5 courses appear! In our data all happen to have at least one enrollment, but the join would show NULL for student if a course had none.</div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">14 / 45</span></div>
+</div>
+
+<!-- SLIDE 15: FULL OUTER JOIN Theory -->
+<div class="slide">
+  <h2>5️⃣ FULL OUTER JOIN — Theory</h2>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <h3>📖 Definition</h3>
+        <p>Returns <strong>ALL rows from BOTH tables</strong>. Where matches exist, rows are joined. Where no match, NULL fills the missing side.</p>
+      </div>
+      <div class="venn" style="margin-top:16px;">
+        <div class="circle c-blue" style="background:rgba(21,101,192,0.9);">ALL<br>Students</div>
+        <div class="circle c-orange" style="background:rgba(255,111,0,0.9); margin-left:-20px;">ALL<br>Courses</div>
+      </div>
+      <p style="text-align:center; font-size:0.8rem; color:#555;">Both circles fully returned</p>
+    </div>
+    <div>
+      <div class="card orange">
+        <h3>⚠️ SQLite Simulation</h3>
+        <p style="font-size:0.85rem;">SQLite lacks FULL OUTER JOIN. We simulate using UNION of LEFT JOIN and RIGHT JOIN (swapped).</p>
+      </div>
+      <pre style="margin-top:10px; font-size:0.72rem;"><code><span class="comment">-- FULL OUTER JOIN simulation</span>
+<span class="keyword">SELECT</span> s.full_name, c.course_name, e.grade
+<span class="keyword">FROM</span> Students s
+<span class="keyword">LEFT JOIN</span> Enrollments e <span class="keyword">ON</span> s.student_id=e.student_id
+<span class="keyword">LEFT JOIN</span> Courses c    <span class="keyword">ON</span> e.course_id=c.course_id
+
+<span class="keyword">UNION</span>
+
+<span class="keyword">SELECT</span> s.full_name, c.course_name, e.grade
+<span class="keyword">FROM</span> Courses c
+<span class="keyword">LEFT JOIN</span> Enrollments e <span class="keyword">ON</span> c.course_id=e.course_id
+<span class="keyword">LEFT JOIN</span> Students s   <span class="keyword">ON</span> e.student_id=s.student_id;</code></pre>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">15 / 45</span></div>
+</div>
+
+<!-- SLIDE 16: LEFT EXCLUDING JOIN -->
+<div class="slide">
+  <h2>6️⃣ LEFT EXCLUDING JOIN</h2>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <h3>📖 Definition</h3>
+        <p>Returns rows from the <strong>LEFT table that have NO match</strong> in the right table. Pure "left only" — exclusion of matches.</p>
+      </div>
+      <div class="venn" style="margin-top:16px;">
+        <div class="circle c-blue" style="background:rgba(21,101,192,0.9);">Left<br>Only</div>
+        <div class="circle c-orange" style="opacity:0.2; margin-left:-20px;">Right</div>
+      </div>
+      <div class="card orange" style="margin-top:12px;">
+        <h3>🇰🇪 Use Case</h3>
+        <p style="font-size:0.85rem;">Find students who have <strong>NEVER enrolled</strong> in any course — like Kipchoge!</p>
+      </div>
+    </div>
+    <div>
+      <pre><code><span class="comment">-- Students with NO enrollments</span>
+<span class="keyword">SELECT</span>
+  s.full_name <span class="keyword">AS</span> Student,
+  s.county,
+  e.enroll_id
+<span class="keyword">FROM</span> Students s
+<span class="keyword">LEFT JOIN</span> Enrollments e
+  <span class="keyword">ON</span> s.student_id = e.student_id
+<span class="keyword">WHERE</span> e.enroll_id <span class="keyword">IS NULL</span>;</code></pre>
+      <table style="font-size:0.85rem; margin-top:10px;">
+        <tr><th>Student</th><th>County</th><th>enroll_id</th></tr>
+        <tr class="highlight-row"><td>Kipchoge Mutai</td><td>Nandi</td><td>NULL</td></tr>
+      </table>
+      <div class="tip-box" style="margin-top:10px;">
+        <strong>Pattern:</strong> LEFT JOIN + WHERE right.key IS NULL
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">16 / 45</span></div>
+</div>
+
+<!-- SLIDE 17: RIGHT EXCLUDING JOIN -->
+<div class="slide">
+  <h2>7️⃣ RIGHT EXCLUDING JOIN</h2>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <h3>📖 Definition</h3>
+        <p>Returns rows from the <strong>RIGHT table that have NO match</strong> in the left table. In our context: courses with ZERO student enrollment.</p>
+      </div>
+      <div class="venn" style="margin-top:16px;">
+        <div class="circle c-blue" style="opacity:0.2;">Left</div>
+        <div class="circle c-orange" style="background:rgba(255,111,0,0.9); margin-left:-20px;">Right<br>Only</div>
+      </div>
+      <div class="card orange" style="margin-top:12px;">
+        <h3>🇰🇪 Use Case</h3>
+        <p style="font-size:0.85rem;">Find courses that <strong>nobody has enrolled in</strong>. In our data, all 5 courses have at least one student, so the result will be empty — which is itself a finding!</p>
+      </div>
+    </div>
+    <div>
+      <pre><code><span class="comment">-- Courses with ZERO enrollments</span>
+<span class="keyword">SELECT</span>
+  c.course_name <span class="keyword">AS</span> Course,
+  c.department,
+  e.enroll_id
+<span class="keyword">FROM</span> Courses c
+<span class="keyword">LEFT JOIN</span> Enrollments e
+  <span class="keyword">ON</span> c.course_id = e.course_id
+<span class="keyword">WHERE</span> e.enroll_id <span class="keyword">IS NULL</span>;</code></pre>
+      <div class="card" style="margin-top:12px;">
+        <h3>📊 Result</h3>
+        <p style="font-size:0.85rem;">Empty result! All 5 courses have at least one enrollment. Try adding a course with no enrollment to see it work:</p>
+        <pre style="font-size:0.72rem; margin-top:6px;"><code><span class="keyword">INSERT INTO</span> Courses
+<span class="keyword">VALUES</span>(106,<span class="string">'Law Studies'</span>,
+  <span class="string">'Humanities'</span>,3);
+<span class="comment">-- Now rerun the query!</span></code></pre>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">17 / 45</span></div>
+</div>
+
+<!-- SLIDE 18: FULL EXCLUDING JOIN -->
+<div class="slide">
+  <h2>8️⃣ FULL EXCLUDING JOIN (Anti-Join)</h2>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <h3>📖 Definition</h3>
+        <p>Returns rows that have <strong>NO match on EITHER side</strong>. Left-only rows PLUS right-only rows. Excludes all matched rows.</p>
+      </div>
+      <div class="venn" style="margin-top:16px;">
+        <div class="circle c-blue" style="background:rgba(21,101,192,0.9);">Left<br>Only</div>
+        <div class="circle c-orange" style="background:rgba(255,111,0,0.9); margin-left:-20px;">Right<br>Only</div>
+      </div>
+      <p style="text-align:center; font-size:0.8rem; color:#555;">Everything EXCEPT the overlap</p>
+    </div>
+    <div>
+      <pre><code><span class="comment">-- Unmatched students + unmatched courses</span>
+<span class="keyword">SELECT</span> s.full_name <span class="keyword">AS</span> Name,
+       <span class="string">'Student'</span> <span class="keyword">AS</span> Type,
+       e.enroll_id
+<span class="keyword">FROM</span> Students s
+<span class="keyword">LEFT JOIN</span> Enrollments e
+  <span class="keyword">ON</span> s.student_id = e.student_id
+<span class="keyword">WHERE</span> e.enroll_id <span class="keyword">IS NULL</span>
+
+<span class="keyword">UNION ALL</span>
+
+<span class="keyword">SELECT</span> c.course_name,
+       <span class="string">'Course'</span>,
+       e.enroll_id
+<span class="keyword">FROM</span> Courses c
+<span class="keyword">LEFT JOIN</span> Enrollments e
+  <span class="keyword">ON</span> c.course_id = e.course_id
+<span class="keyword">WHERE</span> e.enroll_id <span class="keyword">IS NULL</span>;</code></pre>
+      <div class="tip-box" style="margin-top:8px;">
+        <strong>Result:</strong> Shows Kipchoge (unenrolled student) + any unenrolled courses. Insert Course 106 (Law Studies) first to see both sides!
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">18 / 45</span></div>
+</div>
+
+<!-- SLIDE 19: CROSS JOIN Theory -->
+<div class="slide">
+  <h2>9️⃣ CROSS JOIN — Theory</h2>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <h3>📖 Definition</h3>
+        <p>Returns the <strong>Cartesian Product</strong> of both tables — every row from Table A combined with every row from Table B. No ON clause.</p>
+      </div>
+      <div class="card orange" style="margin-top:12px;">
+        <h3>📐 Formula</h3>
+        <div style="text-align:center; padding:10px;">
+          <div class="big-stat">M × N <span>rows</span></div>
+          <p style="font-size:0.8rem; color:#555; margin-top:6px;">6 students × 5 courses = <strong>30 rows!</strong></p>
+        </div>
+      </div>
+      <div class="tip-box" style="margin-top:12px;">
+        <strong>⚠️ Caution:</strong> On large tables (millions of rows), CROSS JOIN can crash your database! Use wisely.
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>🇰🇪 Use Cases</h3>
+        <ul>
+          <li>Generate all possible exam pairings</li>
+          <li>Create fixture schedules (football leagues)</li>
+          <li>Pair all products with all branches</li>
+          <li>Generate test data</li>
+        </ul>
+      </div>
+      <pre style="margin-top:12px;"><code><span class="comment">-- All possible student-course combos</span>
+<span class="keyword">SELECT</span>
+  s.full_name <span class="keyword">AS</span> Student,
+  c.course_name <span class="keyword">AS</span> Course
+<span class="keyword">FROM</span> Students s
+<span class="keyword">CROSS JOIN</span> Courses c
+<span class="keyword">ORDER BY</span> s.full_name, c.course_name
+<span class="keyword">LIMIT</span> 12;</code></pre>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">19 / 45</span></div>
+</div>
+
+<!-- SLIDE 20: CROSS JOIN Results -->
+<div class="slide">
+  <h2>9️⃣ CROSS JOIN — Results (First 10 of 30)</h2>
+  <pre><code><span class="comment">-- Every student paired with every course — 6 × 5 = 30 combinations</span>
+<span class="keyword">SELECT</span>
+  s.full_name <span class="keyword">AS</span> Student,
+  s.county,
+  c.course_name <span class="keyword">AS</span> Course,
+  c.credits
+<span class="keyword">FROM</span> Students s
+<span class="keyword">CROSS JOIN</span> Courses c
+<span class="keyword">ORDER BY</span> s.full_name, c.course_name;</code></pre>
+  <table style="font-size:0.78rem; margin-top:8px;">
+    <tr><th>Student</th><th>County</th><th>Course</th><th>Credits</th></tr>
+    <tr><td>Aisha Omondi</td><td>Mombasa</td><td>Artificial Intelligence</td><td>4</td></tr>
+    <tr><td>Aisha Omondi</td><td>Mombasa</td><td>Business Finance</td><td>3</td></tr>
+    <tr><td>Aisha Omondi</td><td>Mombasa</td><td>Database Systems</td><td>3</td></tr>
+    <tr><td>Aisha Omondi</td><td>Mombasa</td><td>Networking</td><td>3</td></tr>
+    <tr><td>Aisha Omondi</td><td>Mombasa</td><td>Swahili Literature</td><td>2</td></tr>
+    <tr><td>Chebet Rotich</td><td>Uasin Gishu</td><td>Artificial Intelligence</td><td>4</td></tr>
+    <tr><td>Chebet Rotich</td><td>Uasin Gishu</td><td>Business Finance</td><td>3</td></tr>
+    <tr style="color:#999;"><td colspan="4" style="text-align:center; font-style:italic;">... 23 more rows ...</td></tr>
+  </table>
+  <div class="tip-box"><strong>🔍 Observe:</strong> Total rows = 30 (6 students × 5 courses). Many of these combinations don't exist in Enrollments — CROSS JOIN shows potential, not reality.</div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">20 / 45</span></div>
+</div>
+
+<!-- SLIDE 21: EQUI JOIN -->
+<div class="slide">
+  <h2>🔟 EQUI JOIN — Theory & Practice</h2>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <h3>📖 Definition</h3>
+        <p>A join that uses the <strong>equality operator (=)</strong> in the join condition. INNER JOIN with ON using = is the most common EQUI JOIN. It's not a separate keyword — it's a classification.</p>
+      </div>
+      <div class="card orange" style="margin-top:12px;">
+        <h3>⚖️ EQUI vs NON-EQUI</h3>
+        <ul style="font-size:0.85rem;">
+          <li><strong>EQUI:</strong> JOIN ON a.id = b.id</li>
+          <li><strong>NON-EQUI:</strong> JOIN ON a.salary BETWEEN b.min AND b.max</li>
+        </ul>
+      </div>
+      <div class="tip-box" style="margin-top:12px;">
+        <strong>Fun Fact:</strong> Almost every JOIN you write in real life is an EQUI JOIN!
+      </div>
+    </div>
+    <div>
+      <pre><code><span class="comment">-- EQUI JOIN: Student ↔ Enrollment</span>
+<span class="comment">-- Uses = operator explicitly</span>
+<span class="keyword">SELECT</span>
+  s.full_name,
+  s.county,
+  e.grade,
+  c.course_name
+<span class="keyword">FROM</span> Students s, Enrollments e, Courses c
+<span class="keyword">WHERE</span>
+  s.student_id = e.student_id
+  <span class="keyword">AND</span>
+  e.course_id = c.course_id
+<span class="keyword">ORDER BY</span> s.full_name;
+
+<span class="comment">-- Old-style syntax (pre-SQL-92)</span>
+<span class="comment">-- Same result as INNER JOIN</span></code></pre>
+      <div class="card" style="margin-top:10px;">
+        <h3>💡 Note</h3>
+        <p style="font-size:0.85rem;">Modern SQL prefers explicit JOIN ... ON syntax over comma-separated FROM clause, but both work.</p>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">21 / 45</span></div>
+</div>
+
+<!-- SLIDE 22: Join Comparison Table -->
+<div class="slide">
+  <h2>📊 All Joins Compared</h2>
+  <table style="font-size:0.78rem;">
+    <tr><th>Join Type</th><th>Returns</th><th>Unmatched Left</th><th>Unmatched Right</th><th>SQLite Support</th></tr>
+    <tr><td><strong>INNER JOIN</strong></td><td>Only matching rows</td><td>❌</td><td>❌</td><td>✅ Native</td></tr>
+    <tr><td><strong>NATURAL JOIN</strong></td><td>Auto-match same columns</td><td>❌</td><td>❌</td><td>✅ Native</td></tr>
+    <tr><td><strong>LEFT JOIN</strong></td><td>All left + matched right</td><td>✅ (NULL right)</td><td>❌</td><td>✅ Native</td></tr>
+    <tr><td><strong>RIGHT JOIN</strong></td><td>All right + matched left</td><td>❌</td><td>✅ (NULL left)</td><td>⚠️ Simulate</td></tr>
+    <tr><td><strong>FULL OUTER JOIN</strong></td><td>All from both tables</td><td>✅ (NULL)</td><td>✅ (NULL)</td><td>⚠️ UNION trick</td></tr>
+    <tr><td><strong>LEFT EXCL</strong></td><td>Left with no match</td><td>✅ Only</td><td>❌</td><td>✅ WHERE IS NULL</td></tr>
+    <tr><td><strong>RIGHT EXCL</strong></td><td>Right with no match</td><td>❌</td><td>✅ Only</td><td>✅ WHERE IS NULL</td></tr>
+    <tr><td><strong>FULL EXCL</strong></td><td>No match from either</td><td>✅ Only</td><td>✅ Only</td><td>✅ UNION trick</td></tr>
+    <tr><td><strong>CROSS JOIN</strong></td><td>Cartesian Product</td><td>✅</td><td>✅</td><td>✅ Native</td></tr>
+    <tr><td><strong>EQUI JOIN</strong></td><td>Matching rows (= condition)</td><td>❌</td><td>❌</td><td>✅ Via WHERE/ON</td></tr>
+  </table>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">22 / 45</span></div>
+</div>
+
+<!-- SLIDE 23: Practice - Aggregation with Joins -->
+<div class="slide">
+  <h2>🔬 Advanced Practice: Aggregation with Joins</h2>
+  <pre><code><span class="comment">-- How many courses is each student taking? (include unenrolled)</span>
+<span class="keyword">SELECT</span>
+  s.full_name      <span class="keyword">AS</span> Student,
+  s.county,
+  COUNT(e.course_id) <span class="keyword">AS</span> Courses_Enrolled
+<span class="keyword">FROM</span> Students s
+<span class="keyword">LEFT JOIN</span> Enrollments e <span class="keyword">ON</span> s.student_id = e.student_id
+<span class="keyword">GROUP BY</span> s.full_name, s.county
+<span class="keyword">ORDER BY</span> Courses_Enrolled <span class="keyword">DESC</span>;</code></pre>
+  <table style="font-size:0.85rem; margin-top:8px;">
+    <tr><th>Student</th><th>County</th><th>Courses Enrolled</th></tr>
+    <tr><td>Kamau Njoroge</td><td>Nairobi</td><td>2</td></tr>
+    <tr><td>Mwangi Kariuki</td><td>Kiambu</td><td>2</td></tr>
+    <tr><td>Aisha Omondi</td><td>Mombasa</td><td>1</td></tr>
+    <tr><td>Chebet Rotich</td><td>Uasin Gishu</td><td>1</td></tr>
+    <tr><td>Zawadi Hassan</td><td>Kwale</td><td>1</td></tr>
+    <tr class="highlight-row"><td>Kipchoge Mutai</td><td>Nandi</td><td>0</td></tr>
+  </table>
+  <div class="tip-box"><strong>💡 Note:</strong> Using LEFT JOIN ensures Kipchoge appears with COUNT = 0, not excluded like with INNER JOIN!</div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">23 / 45</span></div>
+</div>
+
+<!-- SLIDE 24: Practice - County Analysis -->
+<div class="slide">
+  <h2>🔬 Kenyan County Enrollment Analysis</h2>
+  <pre><code><span class="comment">-- Which counties have students taking Computer Science courses?</span>
+<span class="keyword">SELECT</span>
+  s.county,
+  COUNT(<span class="keyword">DISTINCT</span> s.student_id) <span class="keyword">AS</span> CS_Students,
+  GROUP_CONCAT(<span class="keyword">DISTINCT</span> s.full_name) <span class="keyword">AS</span> Student_Names
+<span class="keyword">FROM</span> Students s
+<span class="keyword">INNER JOIN</span> Enrollments e <span class="keyword">ON</span> s.student_id = e.student_id
+<span class="keyword">INNER JOIN</span> Courses c     <span class="keyword">ON</span> e.course_id  = c.course_id
+<span class="keyword">WHERE</span> c.department = <span class="string">'Computer Science'</span>
+<span class="keyword">GROUP BY</span> s.county
+<span class="keyword">ORDER BY</span> CS_Students <span class="keyword">DESC</span>;</code></pre>
+  <table style="font-size:0.85rem; margin-top:10px;">
+    <tr><th>County</th><th>CS Students</th><th>Student Names</th></tr>
+    <tr><td>Nairobi</td><td>1</td><td>Kamau Njoroge</td></tr>
+    <tr><td>Mombasa</td><td>1</td><td>Aisha Omondi</td></tr>
+    <tr><td>Kiambu</td><td>1</td><td>Mwangi Kariuki</td></tr>
+    <tr><td>Uasin Gishu</td><td>1</td><td>Chebet Rotich</td></tr>
+  </table>
+  <div class="tip-box"><strong>🇰🇪 Context:</strong> This query is similar to what universities use for regional enrollment reports sent to the Ministry of Education!</div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">24 / 45</span></div>
+</div>
+
+<!-- SLIDE 25: Practice - Self Join Concept -->
+<div class="slide">
+  <h2>🔬 Bonus: Which students share the same courses?</h2>
+  <pre><code><span class="comment">-- Find pairs of students enrolled in the same course</span>
+<span class="keyword">SELECT</span>
+  s1.full_name <span class="keyword">AS</span> Student_A,
+  s2.full_name <span class="keyword">AS</span> Student_B,
+  c.course_name <span class="keyword">AS</span> Shared_Course
+<span class="keyword">FROM</span> Enrollments e1
+<span class="keyword">INNER JOIN</span> Enrollments e2
+  <span class="keyword">ON</span> e1.course_id = e2.course_id
+  <span class="keyword">AND</span> e1.student_id &lt; e2.student_id  <span class="comment">-- avoid duplicates</span>
+<span class="keyword">INNER JOIN</span> Students s1 <span class="keyword">ON</span> e1.student_id = s1.student_id
+<span class="keyword">INNER JOIN</span> Students s2 <span class="keyword">ON</span> e2.student_id = s2.student_id
+<span class="keyword">INNER JOIN</span> Courses  c  <span class="keyword">ON</span> e1.course_id  = c.course_id
+<span class="keyword">ORDER BY</span> c.course_name;</code></pre>
+  <table style="font-size:0.85rem; margin-top:8px;">
+    <tr><th>Student A</th><th>Student B</th><th>Shared Course</th></tr>
+    <tr><td>Kamau Njoroge</td><td>Aisha Omondi</td><td>Database Systems</td></tr>
+    <tr><td>Kamau Njoroge</td><td>Mwangi Kariuki</td><td>Database Systems</td></tr>
+    <tr><td>Aisha Omondi</td><td>Mwangi Kariuki</td><td>Database Systems</td></tr>
+  </table>
+  <div class="tip-box"><strong>💡 This uses a SELF JOIN</strong> — joining Enrollments table with itself to find coursemates. Very useful for social network queries!</div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">25 / 45</span></div>
+</div>
+
+<!-- SLIDE 26: Visual Join Summary -->
+<div class="slide">
+  <h2>🎨 Visual Summary — Venn Diagrams</h2>
+  <div style="display:grid; grid-template-columns: repeat(3,1fr); gap:14px; margin-top:10px;">
+    <div style="text-align:center; background:#EEF4FF; border-radius:8px; padding:12px;">
+      <div style="font-size:0.8rem; font-weight:bold; color:#1565C0; margin-bottom:8px;">INNER JOIN</div>
+      <div style="display:flex; justify-content:center;">
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(21,101,192,0.2);border:2px solid #1565C0;display:flex;align-items:center;justify-content:center;font-size:0.6rem;"></div>
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(21,101,192,0.7);border:2px solid #1565C0;display:flex;align-items:center;justify-content:center;font-size:0.55rem;color:white;margin-left:-18px;z-index:1;">✓</div>
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(255,111,0,0.2);border:2px solid #FF6F00;display:flex;align-items:center;justify-content:center;font-size:0.6rem;margin-left:-18px;"></div>
+      </div>
+      <p style="font-size:0.7rem;color:#555;margin-top:6px;">Matches only</p>
+    </div>
+    <div style="text-align:center; background:#FFF3E0; border-radius:8px; padding:12px;">
+      <div style="font-size:0.8rem; font-weight:bold; color:#FF6F00; margin-bottom:8px;">LEFT JOIN</div>
+      <div style="display:flex; justify-content:center;">
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(21,101,192,0.8);border:2px solid #1565C0;display:flex;align-items:center;justify-content:center;font-size:0.55rem;color:white;">✓</div>
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(21,101,192,0.4);border:2px solid #1565C0;display:flex;align-items:center;justify-content:center;font-size:0.55rem;color:white;margin-left:-18px;z-index:1;">✓</div>
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(255,111,0,0.1);border:2px solid #FF6F00;display:flex;align-items:center;justify-content:center;font-size:0.6rem;margin-left:-18px;"></div>
+      </div>
+      <p style="font-size:0.7rem;color:#555;margin-top:6px;">All left + overlap</p>
+    </div>
+    <div style="text-align:center; background:#EEF4FF; border-radius:8px; padding:12px;">
+      <div style="font-size:0.8rem; font-weight:bold; color:#1565C0; margin-bottom:8px;">RIGHT JOIN</div>
+      <div style="display:flex; justify-content:center;">
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(21,101,192,0.1);border:2px solid #1565C0;display:flex;align-items:center;justify-content:center;font-size:0.6rem;"></div>
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(255,111,0,0.4);border:2px solid #FF6F00;display:flex;align-items:center;justify-content:center;font-size:0.55rem;color:white;margin-left:-18px;z-index:1;">✓</div>
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(255,111,0,0.8);border:2px solid #FF6F00;display:flex;align-items:center;justify-content:center;font-size:0.55rem;color:white;margin-left:-18px;">✓</div>
+      </div>
+      <p style="font-size:0.7rem;color:#555;margin-top:6px;">Overlap + all right</p>
+    </div>
+    <div style="text-align:center; background:#FFF3E0; border-radius:8px; padding:12px;">
+      <div style="font-size:0.8rem; font-weight:bold; color:#FF6F00; margin-bottom:8px;">FULL OUTER</div>
+      <div style="display:flex; justify-content:center;">
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(21,101,192,0.7);border:2px solid #1565C0;display:flex;align-items:center;justify-content:center;font-size:0.55rem;color:white;">✓</div>
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(130,60,100,0.7);border:2px solid #800080;display:flex;align-items:center;justify-content:center;font-size:0.55rem;color:white;margin-left:-18px;z-index:1;">✓</div>
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(255,111,0,0.7);border:2px solid #FF6F00;display:flex;align-items:center;justify-content:center;font-size:0.55rem;color:white;margin-left:-18px;">✓</div>
+      </div>
+      <p style="font-size:0.7rem;color:#555;margin-top:6px;">Everything</p>
+    </div>
+    <div style="text-align:center; background:#EEF4FF; border-radius:8px; padding:12px;">
+      <div style="font-size:0.8rem; font-weight:bold; color:#1565C0; margin-bottom:8px;">LEFT EXCL</div>
+      <div style="display:flex; justify-content:center;">
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(21,101,192,0.8);border:2px solid #1565C0;display:flex;align-items:center;justify-content:center;font-size:0.55rem;color:white;">✓</div>
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(200,200,200,0.2);border:2px dashed #999;display:flex;align-items:center;justify-content:center;font-size:0.55rem;margin-left:-18px;z-index:1;">✗</div>
+        <div style="width:55px;height:55px;border-radius:50%;background:rgba(255,111,0,0.1);border:2px solid #FF6F00;display:flex;align-items:center;justify-content:center;font-size:0.6rem;margin-left:-18px;"></div>
+      </div>
+      <p style="font-size:0.7rem;color:#555;margin-top:6px;">Left ONLY</p>
+    </div>
+    <div style="text-align:center; background:#FFF3E0; border-radius:8px; padding:12px;">
+      <div style="font-size:0.8rem; font-weight:bold; color:#FF6F00; margin-bottom:8px;">CROSS JOIN</div>
+      <div style="display:flex; justify-content:center; align-items:center; gap:4px; margin-top:8px;">
+        <div style="font-size:1.5rem;">A</div>
+        <div style="font-size:1.2rem; color:#FF6F00;">✕</div>
+        <div style="font-size:1.5rem;">B</div>
+      </div>
+      <p style="font-size:0.7rem;color:#555;margin-top:6px;">Every A with every B</p>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">26 / 45</span></div>
+</div>
+
+<!-- SLIDE 27: Common Mistakes -->
+<div class="slide">
+  <h2>⚠️ Common Join Mistakes to Avoid</h2>
+  <div class="two-col">
+    <div>
+      <div class="card" style="margin-bottom:12px;">
+        <h3>❌ Mistake 1: Missing ON clause</h3>
+        <pre style="font-size:0.72rem; margin-top:6px;"><code><span class="comment">-- This gives CROSS JOIN (30 rows!)</span>
+<span class="keyword">SELECT</span> * <span class="keyword">FROM</span> Students, Courses;
+
+<span class="comment">-- ✅ Correct</span>
+<span class="keyword">SELECT</span> * <span class="keyword">FROM</span> Students s
+<span class="keyword">INNER JOIN</span> Enrollments e
+  <span class="keyword">ON</span> s.student_id = e.student_id;</code></pre>
+      </div>
+      <div class="card">
+        <h3>❌ Mistake 2: Ambiguous Column Names</h3>
+        <pre style="font-size:0.72rem; margin-top:6px;"><code><span class="comment">-- Error! Which student_id?</span>
+<span class="keyword">SELECT</span> student_id, grade
+<span class="keyword">FROM</span> Students s
+<span class="keyword">JOIN</span> Enrollments e...
+
+<span class="comment">-- ✅ Always use aliases</span>
+<span class="keyword">SELECT</span> s.student_id, e.grade...</code></pre>
+      </div>
+    </div>
+    <div>
+      <div class="card orange" style="margin-bottom:12px;">
+        <h3>❌ Mistake 3: Wrong Join Type</h3>
+        <p style="font-size:0.85rem;">Using INNER JOIN when you need LEFT JOIN will silently exclude rows without matches — Kipchoge disappears and you don't notice!</p>
+      </div>
+      <div class="card orange">
+        <h3>❌ Mistake 4: Joining on Wrong Keys</h3>
+        <pre style="font-size:0.72rem; margin-top:6px;"><code><span class="comment">-- Wrong key → garbage results</span>
+<span class="keyword">SELECT</span> * <span class="keyword">FROM</span> Students s
+<span class="keyword">JOIN</span> Courses c
+  <span class="keyword">ON</span> s.student_id = c.course_id;
+<span class="comment">-- student_id vs course_id: both
+-- happen to have values 1-5 but
+-- this is conceptually wrong!</span></code></pre>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">27 / 45</span></div>
+</div>
+
+<!-- SLIDE 28: Performance Tips -->
+<div class="slide">
+  <h2>⚡ Join Performance Tips</h2>
+  <div class="three-col">
+    <div class="card">
+      <h3>1. Use Indexes</h3>
+      <pre style="font-size:0.7rem; margin-top:6px;"><code><span class="comment">-- Index join columns</span>
+<span class="keyword">CREATE INDEX</span>
+  idx_enroll_student
+<span class="keyword">ON</span> Enrollments
+  (student_id);
+
+<span class="keyword">CREATE INDEX</span>
+  idx_enroll_course
+<span class="keyword">ON</span> Enrollments
+  (course_id);</code></pre>
+    </div>
+    <div class="card orange">
+      <h3>2. Filter Early</h3>
+      <pre style="font-size:0.7rem; margin-top:6px;"><code><span class="comment">-- Filter BEFORE joining</span>
+<span class="keyword">SELECT</span> *
+<span class="keyword">FROM</span> (
+  <span class="keyword">SELECT</span> *
+  <span class="keyword">FROM</span> Students
+  <span class="keyword">WHERE</span> county=<span class="string">'Nairobi'</span>
+) s
+<span class="keyword">JOIN</span> Enrollments e
+<span class="keyword">ON</span> s.student_id
+  = e.student_id;</code></pre>
+    </div>
+    <div class="card">
+      <h3>3. Select Only What You Need</h3>
+      <pre style="font-size:0.7rem; margin-top:6px;"><code><span class="comment">-- Avoid SELECT *</span>
+<span class="comment">-- in production!</span>
+
+<span class="comment">-- ❌ Bad</span>
+<span class="keyword">SELECT</span> * <span class="keyword">FROM</span>
+  Students <span class="keyword">JOIN</span>
+  Enrollments...
+
+<span class="comment">-- ✅ Good</span>
+<span class="keyword">SELECT</span>
+  s.full_name,
+  e.grade</code></pre>
+    </div>
+  </div>
+  <div class="tip-box" style="margin-top:16px;">
+    <strong>🇰🇪 Real World:</strong> In production systems (like NEMIS — Kenya's National Education Management Information System), optimized joins run on millions of student records. Bad joins = slow reports!
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">28 / 45</span></div>
+</div>
+
+<!-- SLIDE 29: Real World Application -->
+<div class="slide">
+  <h2>🌍 Real-World Kenyan Applications of Joins</h2>
+  <div class="two-col">
+    <div>
+      <div class="card" style="margin-bottom:12px;">
+        <h3>🏥 Kenya Health System (DHIS2)</h3>
+        <p style="font-size:0.85rem;">Joins patient records with facility data and diagnoses to track disease outbreaks county-by-county. INNER JOIN for active cases, LEFT JOIN for all facilities.</p>
+      </div>
+      <div class="card">
+        <h3>🌾 eCitizen / Huduma Namba</h3>
+        <p style="font-size:0.85rem;">Citizens (LEFT table) joined with service records. LEFT JOIN ensures all citizens appear even without services registered.</p>
+      </div>
+    </div>
+    <div>
+      <div class="card orange" style="margin-bottom:12px;">
+        <h3>📱 M-Pesa Transactions</h3>
+        <p style="font-size:0.85rem;">Users table INNER JOINed with transactions, LEFT JOINed with merchant data to identify who sent money to unregistered numbers (NULLs!).</p>
+      </div>
+      <div class="card orange">
+        <h3>🚌 Matatu SACCO Management</h3>
+        <p style="font-size:0.85rem;">Vehicles CROSS JOINed with routes to generate all possible route assignments, then filtered to actual assignments via INNER JOIN.</p>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">29 / 45</span></div>
+</div>
+
+<!-- SLIDE 30: Challenge Exercise 1 -->
+<div class="slide">
+  <h2>💪 Challenge Exercise 1 — Try It!</h2>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <h3>📋 Task</h3>
+        <p style="font-size:0.88rem;">Write a query that shows the <strong>grade point summary</strong> per department. Show:</p>
+        <ul style="margin-top:8px; font-size:0.85rem;">
+          <li>Department name</li>
+          <li>Number of enrolled students</li>
+          <li>Most common grade in that department</li>
+        </ul>
+        <p style="margin-top:10px; font-size:0.85rem;">Include departments even if they have no enrollment (hint: which join?)</p>
+      </div>
+      <div class="tip-box" style="margin-top:12px;">
+        <strong>Hint:</strong> Use LEFT JOIN from Courses to Enrollments, then GROUP BY department
+      </div>
+    </div>
+    <div>
+      <pre><code><span class="comment">-- Your solution here:</span>
+<span class="keyword">SELECT</span>
+  c.department,
+  COUNT(e.enroll_id)
+    <span class="keyword">AS</span> Total_Enrollments,
+  COUNT(<span class="keyword">DISTINCT</span> e.student_id)
+    <span class="keyword">AS</span> Unique_Students
+<span class="keyword">FROM</span> Courses c
+<span class="keyword">LEFT JOIN</span> Enrollments e
+  <span class="keyword">ON</span> c.course_id = e.course_id
+<span class="keyword">GROUP BY</span> c.department
+<span class="keyword">ORDER BY</span>
+  Total_Enrollments <span class="keyword">DESC</span>;</code></pre>
+      <table style="font-size:0.8rem; margin-top:8px;">
+        <tr><th>Department</th><th>Enrollments</th><th>Students</th></tr>
+        <tr><td>Computer Science</td><td>5</td><td>4</td></tr>
+        <tr><td>Business</td><td>1</td><td>1</td></tr>
+        <tr><td>Languages</td><td>1</td><td>1</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">30 / 45</span></div>
+</div>
+
+<!-- SLIDE 31: Challenge Exercise 2 -->
+<div class="slide">
+  <h2>💪 Challenge Exercise 2 — CROSS JOIN Fixtures</h2>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <h3>🏆 Task: Football Fixture Generator</h3>
+        <p style="font-size:0.85rem;">Using CROSS JOIN, generate a list of all possible football match fixtures between Kenyan counties (our students represent counties). Each county should play every other county exactly once.</p>
+      </div>
+      <div class="card orange" style="margin-top:12px;">
+        <h3>💡 Key Logic</h3>
+        <p style="font-size:0.85rem;">Use <code>s1.county &lt; s2.county</code> to avoid duplicates (Nairobi vs Mombasa = Mombasa vs Nairobi).</p>
+      </div>
+    </div>
+    <div>
+      <pre><code><span class="comment">-- County Football Fixtures</span>
+<span class="keyword">SELECT</span>
+  s1.county <span class="keyword">AS</span> Home_County,
+  s2.county <span class="keyword">AS</span> Away_County,
+  <span class="string">'Fixture TBD'</span> <span class="keyword">AS</span> Status
+<span class="keyword">FROM</span> Students s1
+<span class="keyword">CROSS JOIN</span> Students s2
+<span class="keyword">WHERE</span> s1.county &lt; s2.county
+<span class="keyword">GROUP BY</span>
+  s1.county, s2.county
+<span class="keyword">ORDER BY</span> s1.county;</code></pre>
+      <div class="tip-box" style="margin-top:8px;">
+        <strong>Expected:</strong> 15 unique fixtures from 6 counties (6 choose 2 = 15). This is how Kenya Premier League fixture lists are generated!
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">31 / 45</span></div>
+</div>
+
+<!-- SLIDE 32: Quick Recap -->
+<div class="slide">
+  <h2>🔁 Quick Recap — Decision Guide</h2>
+  <div style="margin-top:10px;">
+    <div class="step">
+      <div class="step-num">?</div>
+      <div class="step-content"><strong>Need only rows that match in BOTH tables?</strong> → Use <span style="color:#1565C0; font-weight:bold;">INNER JOIN</span></div>
+    </div>
+    <div class="step">
+      <div class="step-num orange">?</div>
+      <div class="step-content"><strong>Need ALL rows from the first table (with NULLs for non-matches)?</strong> → Use <span style="color:#FF6F00; font-weight:bold;">LEFT JOIN</span></div>
+    </div>
+    <div class="step">
+      <div class="step-num">?</div>
+      <div class="step-content"><strong>Need ALL rows from the second table?</strong> → Use <span style="color:#1565C0; font-weight:bold;">RIGHT JOIN</span> (or swap tables + LEFT JOIN in SQLite)</div>
+    </div>
+    <div class="step">
+      <div class="step-num orange">?</div>
+      <div class="step-content"><strong>Need ALL rows from BOTH tables?</strong> → Use <span style="color:#FF6F00; font-weight:bold;">FULL OUTER JOIN</span> (UNION trick in SQLite)</div>
+    </div>
+    <div class="step">
+      <div class="step-num">?</div>
+      <div class="step-content"><strong>Need rows with NO match on the left?</strong> → <span style="color:#1565C0; font-weight:bold;">LEFT EXCL</span> (LEFT JOIN + WHERE right.key IS NULL)</div>
+    </div>
+    <div class="step">
+      <div class="step-num orange">?</div>
+      <div class="step-content"><strong>Need every possible combination?</strong> → Use <span style="color:#FF6F00; font-weight:bold;">CROSS JOIN</span> (be careful with large tables!)</div>
+    </div>
+    <div class="step">
+      <div class="step-num">?</div>
+      <div class="step-content"><strong>Tables share same column names?</strong> → Consider <span style="color:#1565C0; font-weight:bold;">NATURAL JOIN</span> (but verify schema first)</div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">32 / 45</span></div>
+</div>
+
+<!-- SLIDE 33: SQLite Compatibility Cheat Sheet -->
+<div class="slide">
+  <h2>📋 SQLiteOnline Compatibility Cheat Sheet</h2>
+  <table>
+    <tr><th>Join Type</th><th>SQLite Native?</th><th>How to Handle</th></tr>
+    <tr><td>INNER JOIN</td><td>✅ Yes</td><td>Use directly</td></tr>
+    <tr><td>LEFT JOIN / LEFT OUTER JOIN</td><td>✅ Yes</td><td>Use directly</td></tr>
+    <tr><td>NATURAL JOIN</td><td>✅ Yes</td><td>Use directly — auto-matches same-named cols</td></tr>
+    <tr><td>CROSS JOIN</td><td>✅ Yes</td><td>Use directly (watch row count!)</td></tr>
+    <tr><td>RIGHT JOIN</td><td>❌ No</td><td>Swap tables → use LEFT JOIN</td></tr>
+    <tr><td>FULL OUTER JOIN</td><td>❌ No</td><td>LEFT JOIN UNION RIGHT JOIN (simulated)</td></tr>
+    <tr><td>LEFT EXCLUDING</td><td>✅ (via WHERE)</td><td>LEFT JOIN + WHERE right.key IS NULL</td></tr>
+    <tr><td>RIGHT EXCLUDING</td><td>✅ (via WHERE)</td><td>Swap tables LEFT JOIN + WHERE IS NULL</td></tr>
+    <tr><td>FULL EXCLUDING</td><td>✅ (via UNION)</td><td>LEFT EXCL UNION ALL RIGHT EXCL</td></tr>
+    <tr><td>EQUI JOIN</td><td>✅ Yes</td><td>JOIN ... ON a.id = b.id</td></tr>
+  </table>
+  <div class="tip-box" style="margin-top:12px;">
+    <strong>💡 Why does SQLite lack some joins?</strong> SQLite is lightweight by design. For full SQL compliance, MySQL/PostgreSQL support all join types natively.
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">33 / 45</span></div>
+</div>
+
+<!-- SLIDE 34: Full Query Library -->
+<div class="slide">
+  <h2>📚 Your Complete Query Reference Library</h2>
+  <pre><code><span class="comment">-- 1. INNER JOIN</span>
+<span class="keyword">SELECT</span> s.full_name, c.course_name, e.grade <span class="keyword">FROM</span> Students s
+<span class="keyword">INNER JOIN</span> Enrollments e <span class="keyword">ON</span> s.student_id=e.student_id
+<span class="keyword">INNER JOIN</span> Courses c <span class="keyword">ON</span> e.course_id=c.course_id;
+
+<span class="comment">-- 2. LEFT JOIN (all students)</span>
+<span class="keyword">SELECT</span> s.full_name, c.course_name <span class="keyword">FROM</span> Students s
+<span class="keyword">LEFT JOIN</span> Enrollments e <span class="keyword">ON</span> s.student_id=e.student_id
+<span class="keyword">LEFT JOIN</span> Courses c <span class="keyword">ON</span> e.course_id=c.course_id;
+
+<span class="comment">-- 3. LEFT EXCLUDING (unenrolled students)</span>
+<span class="keyword">SELECT</span> s.full_name <span class="keyword">FROM</span> Students s
+<span class="keyword">LEFT JOIN</span> Enrollments e <span class="keyword">ON</span> s.student_id=e.student_id
+<span class="keyword">WHERE</span> e.enroll_id <span class="keyword">IS NULL</span>;
+
+<span class="comment">-- 4. CROSS JOIN (all combos)</span>
+<span class="keyword">SELECT</span> s.full_name, c.course_name <span class="keyword">FROM</span> Students s
+<span class="keyword">CROSS JOIN</span> Courses c;
+
+<span class="comment">-- 5. NATURAL JOIN</span>
+<span class="keyword">SELECT</span> s.full_name, e.grade <span class="keyword">FROM</span> Students s
+<span class="keyword">NATURAL JOIN</span> Enrollments e;</code></pre>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">34 / 45</span></div>
+</div>
+
+<!-- SLIDE 35: Summary Infographic -->
+<div class="slide">
+  <h2>🗺️ The Join Landscape</h2>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:10px;">
+    <div style="background:linear-gradient(135deg,#EEF4FF,#ffffff); border-radius:10px; padding:16px; border:2px solid #1565C0;">
+      <h3 style="color:#1565C0; margin-bottom:10px;">🔵 Blue Family (Restrictive)</h3>
+      <p style="font-size:0.82rem; margin-bottom:6px;"><strong>INNER JOIN</strong> — strictest, matches only</p>
+      <p style="font-size:0.82rem; margin-bottom:6px;"><strong>LEFT EXCL</strong> — left orphans only</p>
+      <p style="font-size:0.82rem; margin-bottom:6px;"><strong>RIGHT EXCL</strong> — right orphans only</p>
+      <p style="font-size:0.82rem;"><strong>FULL EXCL</strong> — all orphans</p>
+    </div>
+    <div style="background:linear-gradient(135deg,#FFF3E0,#ffffff); border-radius:10px; padding:16px; border:2px solid #FF6F00;">
+      <h3 style="color:#FF6F00; margin-bottom:10px;">🟠 Orange Family (Inclusive)</h3>
+      <p style="font-size:0.82rem; margin-bottom:6px;"><strong>LEFT JOIN</strong> — includes all left</p>
+      <p style="font-size:0.82rem; margin-bottom:6px;"><strong>RIGHT JOIN</strong> — includes all right</p>
+      <p style="font-size:0.82rem; margin-bottom:6px;"><strong>FULL OUTER</strong> — includes everything</p>
+      <p style="font-size:0.82rem;"><strong>CROSS JOIN</strong> — all combinations</p>
+    </div>
+  </div>
+  <div style="background:linear-gradient(135deg,#E8F5E9,#ffffff); border-radius:10px; padding:14px; border:2px solid #2E7D32; margin-top:14px;">
+    <h3 style="color:#2E7D32; margin-bottom:8px;">🟢 Special Types</h3>
+    <div style="display:flex; gap:20px;">
+      <p style="font-size:0.82rem;"><strong>NATURAL JOIN</strong> — auto-detects join column</p>
+      <p style="font-size:0.82rem;"><strong>EQUI JOIN</strong> — any join using = condition</p>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">35 / 45</span></div>
+</div>
+
+<!-- SLIDE 36: Key Takeaways -->
+<div class="slide">
+  <h2>🎯 Key Takeaways</h2>
+  <div class="three-col" style="margin-top:12px;">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:2rem; margin-bottom:8px;">🔗</div>
+      <h3>JOINs Connect Tables</h3>
+      <p style="font-size:0.82rem;">Relational power comes from joining normalized tables — not storing everything in one place.</p>
+    </div>
+    <div class="card orange" style="text-align:center;">
+      <div style="font-size:2rem; margin-bottom:8px;">🎯</div>
+      <h3>Choose the Right Type</h3>
+      <p style="font-size:0.82rem;">INNER for matches only. LEFT when you need all records from primary table. CROSS for combinations.</p>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:2rem; margin-bottom:8px;">⚠️</div>
+      <h3>SQLite Limitations</h3>
+      <p style="font-size:0.82rem;">RIGHT JOIN and FULL OUTER JOIN need workarounds in SQLite. Use swapped LEFT JOINs and UNION.</p>
+    </div>
+  </div>
+  <div class="two-col" style="margin-top:14px;">
+    <div class="tip-box">
+      <strong>🧠 Memory Trick:</strong> NULL = "no match found". If you see NULLs in your result, you used a non-INNER join — and that's often exactly what you wanted!
+    </div>
+    <div class="tip-box">
+      <strong>🇰🇪 Practical Note:</strong> Every major Kenyan government and private database system uses joins daily — NHIF, KRA, Safaricom, KPLC all rely on them!
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">36 / 45</span></div>
+</div>
+
+<!-- SLIDE 37: Preview MCQ -->
+<div class="slide title-slide">
+  <div style="font-size:3rem; margin-bottom:16px;">📝</div>
+  <h1>Time for the Quiz!</h1>
+  <p class="subtitle">10 Multiple Choice Questions</p>
+  <p class="tagline" style="margin-top:10px;">Based on what we covered today — SQL Joins with Kenyan context</p>
+  <div style="display:flex; gap:12px; margin-top:24px; flex-wrap:wrap; justify-content:center;">
+    <span class="badge">10 Questions</span>
+    <span class="badge orange">Toggle Answers</span>
+    <span class="badge">All Join Types</span>
+    <span class="badge orange">SQLite Focus</span>
+  </div>
+  <p style="margin-top:24px; color:#555; font-size:0.9rem;">Click the <strong style="color:#FF6F00;">Show Answer</strong> button under each question to reveal the correct answer with explanation.</p>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">37 / 45</span></div>
+</div>
+
+<!-- SLIDE 38: MCQ 1-3 -->
+<div class="slide">
+  <h2>📝 Quiz — Questions 1–3</h2>
+
+  <div class="mcq-question">
+    <p>Q1. Kamau Njoroge is enrolled in 2 courses. Kipchoge Mutai has no enrollments. Which JOIN returns ALL students including Kipchoge?</p>
+    <ul class="mcq-options">
+      <li>A) INNER JOIN Students to Enrollments</li>
+      <li>B) CROSS JOIN Students with Courses</li>
+      <li>C) LEFT JOIN Students to Enrollments</li>
+      <li>D) NATURAL JOIN Students with Courses</li>
+    </ul>
+    <button class="toggle-btn" onclick="toggleAnswer(this)">Show Answer</button>
+    <div class="answer-box">✅ C) LEFT JOIN Students to Enrollments — LEFT JOIN includes ALL rows from the left table (Students), showing NULL for Kipchoge's enrollment columns.</div>
+  </div>
+
+  <div class="mcq-question">
+    <p>Q2. How many rows does a CROSS JOIN of 6 students with 5 courses produce?</p>
+    <ul class="mcq-options">
+      <li>A) 6 rows</li>
+      <li>B) 11 rows</li>
+      <li>C) 7 rows</li>
+      <li>D) 30 rows</li>
+    </ul>
+    <button class="toggle-btn" onclick="toggleAnswer(this)">Show Answer</button>
+    <div class="answer-box">✅ D) 30 rows — CROSS JOIN produces M × N rows. 6 students × 5 courses = 30 combinations.</div>
+  </div>
+
+  <div class="mcq-question">
+    <p>Q3. Which join type is NOT natively supported in SQLiteOnline?</p>
+    <ul class="mcq-options">
+      <li>A) LEFT JOIN</li>
+      <li>B) INNER JOIN</li>
+      <li>C) FULL OUTER JOIN</li>
+      <li>D) CROSS JOIN</li>
+    </ul>
+    <button class="toggle-btn" onclick="toggleAnswer(this)">Show Answer</button>
+    <div class="answer-box">✅ C) FULL OUTER JOIN — SQLite does not support FULL OUTER JOIN natively. It must be simulated using UNION of LEFT JOIN and a swapped LEFT JOIN.</div>
+  </div>
+
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">38 / 45</span></div>
+</div>
+
+<!-- SLIDE 39: MCQ 4-6 -->
+<div class="slide">
+  <h2>📝 Quiz — Questions 4–6</h2>
+
+  <div class="mcq-question">
+    <p>Q4. You want to find all courses that have ZERO students enrolled. Which query pattern is correct?</p>
+    <ul class="mcq-options">
+      <li>A) Courses INNER JOIN Enrollments WHERE grade IS NULL</li>
+      <li>B) Courses LEFT JOIN Enrollments ON course_id WHERE enroll_id IS NULL</li>
+      <li>C) Students CROSS JOIN Courses WHERE student_id IS NULL</li>
+      <li>D) Enrollments RIGHT JOIN Courses WHERE student_id = 0</li>
+    </ul>
+    <button class="toggle-btn" onclick="toggleAnswer(this)">Show Answer</button>
+    <div class="answer-box">✅ B) Courses LEFT JOIN Enrollments WHERE enroll_id IS NULL — This is a RIGHT EXCLUDING JOIN pattern (simulated via LEFT JOIN from Courses). NULL in enroll_id means no enrollment exists for that course.</div>
+  </div>
+
+  <div class="mcq-question">
+    <p>Q5. NATURAL JOIN between Students and Enrollments auto-joins on which column?</p>
+    <ul class="mcq-options">
+      <li>A) full_name</li>
+      <li>B) grade</li>
+      <li>C) student_id</li>
+      <li>D) county</li>
+    </ul>
+    <button class="toggle-btn" onclick="toggleAnswer(this)">Show Answer</button>
+    <div class="answer-box">✅ C) student_id — NATURAL JOIN automatically joins on columns that share the same name in both tables. Both Students and Enrollments have a column called student_id.</div>
+  </div>
+
+  <div class="mcq-question">
+    <p>Q6. What is an EQUI JOIN?</p>
+    <ul class="mcq-options">
+      <li>A) A join that uses BETWEEN or LIKE operator</li>
+      <li>B) A join that uses the equality (=) operator in the ON/WHERE clause</li>
+      <li>C) A join that returns equal numbers of rows from both tables</li>
+      <li>D) A join used only with PRIMARY KEY columns</li>
+    </ul>
+    <button class="toggle-btn" onclick="toggleAnswer(this)">Show Answer</button>
+    <div class="answer-box">✅ B) A join that uses the equality (=) operator in the ON/WHERE clause — EQUI JOIN is a classification, not a keyword. Most INNER JOINs with ON a.id = b.id are EQUI JOINs.</div>
+  </div>
+
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">39 / 45</span></div>
+</div>
+
+<!-- SLIDE 40: MCQ 7-8 -->
+<div class="slide">
+  <h2>📝 Quiz — Questions 7–8</h2>
+
+  <div class="mcq-question">
+    <p>Q7. Zawadi Hassan from Kwale is enrolled in Swahili Literature only. Chebet Rotich from Uasin Gishu is enrolled in AI only. Using INNER JOIN of Students → Enrollments → Courses, how many rows will appear for these two students?</p>
+    <ul class="mcq-options">
+      <li>A) 0 rows</li>
+      <li>B) 2 rows</li>
+      <li>C) 4 rows</li>
+      <li>D) 6 rows</li>
+    </ul>
+    <button class="toggle-btn" onclick="toggleAnswer(this)">Show Answer</button>
+    <div class="answer-box">✅ B) 2 rows — Zawadi gets 1 row (Swahili Literature) and Chebet gets 1 row (Artificial Intelligence). INNER JOIN only returns enrolled students' actual enrollments = 1 row each = 2 total.</div>
+  </div>
+
+  <div class="mcq-question">
+    <p>Q8. Which SQL keyword is used to simulate FULL OUTER JOIN in SQLite by combining LEFT JOIN results?</p>
+    <ul class="mcq-options">
+      <li>A) INTERSECT</li>
+      <li>B) EXCEPT</li>
+      <li>C) UNION</li>
+      <li>D) MERGE</li>
+    </ul>
+    <button class="toggle-btn" onclick="toggleAnswer(this)">Show Answer</button>
+    <div class="answer-box">✅ C) UNION — We combine (LEFT JOIN Students→Enrollments→Courses) UNION (LEFT JOIN Courses→Enrollments→Students) to simulate FULL OUTER JOIN. UNION removes duplicates; use UNION ALL if you want to keep them.</div>
+  </div>
+
+  <div class="mcq-question">
+    <p>Q9. In a LEFT EXCLUDING JOIN (LEFT JOIN + WHERE right.key IS NULL), what does the IS NULL condition test?</p>
+    <ul class="mcq-options">
+      <li>A) That the left table row has a NULL value in its primary key</li>
+      <li>B) That no matching row exists in the right table</li>
+      <li>C) That the grade column is empty</li>
+      <li>D) That the JOIN condition was not specified</li>
+    </ul>
+    <button class="toggle-btn" onclick="toggleAnswer(this)">Show Answer</button>
+    <div class="answer-box">✅ B) That no matching row exists in the right table — When LEFT JOIN finds no match, all right-table columns become NULL. Checking IS NULL on a right-table column filters to only those unmatched left rows.</div>
+  </div>
+
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">40 / 45</span></div>
+</div>
+
+<!-- SLIDE 41: MCQ 10 -->
+<div class="slide">
+  <h2>📝 Quiz — Question 10</h2>
+
+  <div class="mcq-question">
+    <p>Q10. The Kenya Revenue Authority wants a report showing ALL taxpayers AND ALL payment records — including taxpayers who have never paid AND payment records that don't link to a registered taxpayer. Which join type best describes this requirement?</p>
+    <ul class="mcq-options">
+      <li>A) INNER JOIN — shows only matched taxpayer-payment pairs</li>
+      <li>B) LEFT JOIN — shows all taxpayers with their payments</li>
+      <li>C) FULL OUTER JOIN — shows all taxpayers AND all payments regardless of match</li>
+      <li>D) CROSS JOIN — shows every taxpayer paired with every payment</li>
+    </ul>
+    <button class="toggle-btn" onclick="toggleAnswer(this)">Show Answer</button>
+    <div class="answer-box">✅ C) FULL OUTER JOIN — The requirement explicitly states ALL from BOTH sides, including unmatched records. LEFT JOIN would miss orphan payment records. INNER would exclude both types of unmatched records. CROSS JOIN would be meaningless here.</div>
+  </div>
+
+  <div style="margin-top:20px; background:linear-gradient(135deg,#EEF4FF,#FFF3E0); border-radius:10px; padding:16px; text-align:center;">
+    <div style="font-size:2rem; margin-bottom:8px;">🎉</div>
+    <h3 style="color:#1565C0;">Quiz Complete!</h3>
+    <p style="color:#555; font-size:0.9rem; margin-top:6px;">How did you score? Review any questions where you were unsure by going back and re-reading the relevant slides.</p>
+    <div style="margin-top:12px;">
+      <span class="badge">9-10: Excellent! 🏆</span>
+      <span class="badge orange">7-8: Great! 👍</span>
+      <span class="badge">5-6: Good — review joins 👀</span>
+      <span class="badge orange">Below 5: Rewatch demos 🔁</span>
+    </div>
+  </div>
+
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">41 / 45</span></div>
+</div>
+
+<!-- SLIDE 42: Further Exploration -->
+<div class="slide">
+  <h2>🚀 Want to Go Further?</h2>
+  <div class="three-col">
+    <div class="card">
+      <h3>📖 Next Topics</h3>
+      <ul style="font-size:0.82rem;">
+        <li>Subqueries & Nested SELECT</li>
+        <li>SELF JOINs (table joined with itself)</li>
+        <li>Window Functions</li>
+        <li>CTEs (WITH clause)</li>
+        <li>Query optimization & EXPLAIN</li>
+      </ul>
+    </div>
+    <div class="card orange">
+      <h3>🛠️ Practice Resources</h3>
+      <ul style="font-size:0.82rem;">
+        <li>sqliteonline.com</li>
+        <li>SQLZoo.net</li>
+        <li>LeetCode SQL section</li>
+        <li>Mode Analytics SQL Tutorial</li>
+        <li>W3Schools SQL Practice</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>🇰🇪 Kenyan Datasets</h3>
+      <ul style="font-size:0.82rem;">
+        <li>Kenya Open Data (opendata.go.ke)</li>
+        <li>KNBS Statistical Abstracts</li>
+        <li>Kenya Population Census 2019</li>
+        <li>KNEC Results Datasets</li>
+        <li>County Health Facility Data</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip-box" style="margin-top:16px;">
+    <strong>💡 Challenge Yourself:</strong> Take the Kenya Population Census county data and join it with county budget allocations from KNBS. Which counties have the highest spending per capita? That's a real EQUI JOIN on county names!
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">42 / 45</span></div>
+</div>
+
+<!-- SLIDE 43: The Full Schema Review -->
+<div class="slide">
+  <h2>📐 Full Schema Reference</h2>
+  <div class="two-col">
+    <div>
+      <pre><code><span class="comment">-- Complete Schema Summary</span>
+
+<span class="keyword">CREATE TABLE</span> Students (
+  student_id <span class="keyword">INTEGER PRIMARY KEY</span>,
+  full_name  <span class="keyword">TEXT NOT NULL</span>,
+  county     <span class="keyword">TEXT</span>,
+  email      <span class="keyword">TEXT</span>
+);
+
+<span class="keyword">CREATE TABLE</span> Courses (
+  course_id   <span class="keyword">INTEGER PRIMARY KEY</span>,
+  course_name <span class="keyword">TEXT NOT NULL</span>,
+  department  <span class="keyword">TEXT</span>,
+  credits     <span class="keyword">INTEGER</span>
+);
+
+<span class="keyword">CREATE TABLE</span> Enrollments (
+  enroll_id  <span class="keyword">INTEGER PRIMARY KEY</span>,
+  student_id <span class="keyword">INTEGER</span>,
+  course_id  <span class="keyword">INTEGER</span>,
+  grade      <span class="keyword">TEXT</span>,
+  <span class="keyword">FOREIGN KEY</span>(student_id)
+    <span class="keyword">REFERENCES</span> Students(student_id),
+  <span class="keyword">FOREIGN KEY</span>(course_id)
+    <span class="keyword">REFERENCES</span> Courses(course_id)
+);</code></pre>
+    </div>
+    <div>
+      <div style="background:#EEF4FF; border-radius:10px; padding:16px; font-family:monospace; font-size:0.8rem; color:#333;">
+        <div style="color:#1565C0; font-weight:bold; margin-bottom:10px;">Entity Relationship</div>
+        <div style="background:white; border:2px solid #1565C0; border-radius:6px; padding:8px; margin-bottom:10px;">
+          <strong>Students</strong><br>
+          <span style="color:#555;">PK: student_id</span><br>
+          full_name, county, email
+        </div>
+        <div style="text-align:center; color:#FF6F00; font-size:1rem; margin-bottom:8px;">1 ↓ M</div>
+        <div style="background:white; border:2px solid #FF6F00; border-radius:6px; padding:8px; margin-bottom:10px;">
+          <strong>Enrollments</strong><br>
+          <span style="color:#555;">PK: enroll_id</span><br>
+          FK: student_id → Students<br>
+          FK: course_id → Courses<br>
+          grade
+        </div>
+        <div style="text-align:center; color:#1565C0; font-size:1rem; margin-bottom:8px;">M ↓ 1</div>
+        <div style="background:white; border:2px solid #1565C0; border-radius:6px; padding:8px;">
+          <strong>Courses</strong><br>
+          <span style="color:#555;">PK: course_id</span><br>
+          course_name, department, credits
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">43 / 45</span></div>
+</div>
+
+<!-- SLIDE 44: Thank You / Review -->
+<div class="slide">
+  <h2>✅ Lesson Review — What We Covered</h2>
+  <div class="two-col">
+    <div>
+      <div class="card" style="margin-bottom:12px;">
+        <h3>📊 Join Types Mastered</h3>
+        <ul style="font-size:0.82rem;">
+          <li>✅ INNER JOIN — matches only</li>
+          <li>✅ NATURAL JOIN — auto-column match</li>
+          <li>✅ LEFT JOIN — all left + matched right</li>
+          <li>✅ RIGHT JOIN — all right + matched left</li>
+          <li>✅ FULL OUTER JOIN — everything</li>
+          <li>✅ LEFT EXCLUDING — left orphans</li>
+          <li>✅ RIGHT EXCLUDING — right orphans</li>
+          <li>✅ FULL EXCLUDING — all orphans</li>
+          <li>✅ CROSS JOIN — Cartesian product</li>
+          <li>✅ EQUI JOIN — = operator joins</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="card orange" style="margin-bottom:12px;">
+        <h3>🛠️ Skills Demonstrated</h3>
+        <ul style="font-size:0.82rem;">
+          <li>Created 3-table Kenyan university schema</li>
+          <li>Inserted realistic county-based data</li>
+          <li>Ran all join types in SQLiteOnline</li>
+          <li>Identified SQLite limitations + workarounds</li>
+          <li>Applied aggregations with joins</li>
+          <li>Built football fixture CROSS JOIN</li>
+        </ul>
+      </div>
+      <div class="tip-box">
+        <strong>🎯 Assignment Idea:</strong> Create a Kenyan hospital schema (Hospitals, Patients, Visits) and demonstrate all join types. Upload your SQL to eCitizen portal! 😄
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">44 / 45</span></div>
+</div>
+
+<!-- SLIDE 45: Final Slide -->
+<div class="slide title-slide">
+  <div style="font-size:3.5rem; margin-bottom:16px;">🙏</div>
+  <h1>Asante Sana!</h1>
+  <p class="subtitle" style="font-size:1.2rem;">Thank you for joining the lesson</p>
+  <div style="margin-top:20px; display:flex; gap:16px; flex-wrap:wrap; justify-content:center;">
+    <div style="background:#EEF4FF; border-radius:10px; padding:16px; min-width:160px; text-align:center;">
+      <div style="font-size:1.5rem;">💻</div>
+      <p style="color:#1565C0; font-weight:bold; font-size:0.85rem; margin-top:6px;">Practice on SQLiteOnline</p>
+    </div>
+    <div style="background:#FFF3E0; border-radius:10px; padding:16px; min-width:160px; text-align:center;">
+      <div style="font-size:1.5rem;">📖</div>
+      <p style="color:#FF6F00; font-weight:bold; font-size:0.85rem; margin-top:6px;">Review slides anytime</p>
+    </div>
+    <div style="background:#EEF4FF; border-radius:10px; padding:16px; min-width:160px; text-align:center;">
+      <div style="font-size:1.5rem;">❓</div>
+      <p style="color:#1565C0; font-weight:bold; font-size:0.85rem; margin-top:6px;">Ask questions freely!</p>
+    </div>
+  </div>
+  <div style="margin-top:24px; border-top:2px dashed #ddd; padding-top:16px;">
+    <p class="tagline">ACS 362: Database Systems &nbsp;|&nbsp; SQL Joins Module</p>
+    <p class="tagline" style="margin-top:6px;">Built with ❤️ for Kenyan students 🇰🇪</p>
+  </div>
+  <div class="slide-footer"><span class="course-tag">ACS 362</span><span class="slide-num">45 / 45</span></div>
+</div>
+
+</div><!-- end slideshow -->
+
+<div class="nav">
+  <button id="prevBtn2" onclick="changeSlide(-1)" disabled>← Prev</button>
+  <span id="slide-indicator2">1 / 45</span>
+  <button id="nextBtn2" onclick="changeSlide(1)">Next →</button>
+</div>
+
+<script>
+let current = 0;
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+
+function updateNav() {
+  const n = current + 1;
+  document.getElementById('slide-indicator').textContent = n + ' / ' + total;
+  document.getElementById('slide-indicator2').textContent = n + ' / ' + total;
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('prevBtn2').disabled = current === 0;
+  document.getElementById('nextBtn').disabled = current === total - 1;
+  document.getElementById('nextBtn2').disabled = current === total - 1;
+  document.getElementById('progress').style.width = ((n / total) * 100) + '%';
+}
+
+function changeSlide(dir) {
+  slides[current].classList.remove('active');
+  current = Math.max(0, Math.min(total - 1, current + dir));
+  slides[current].classList.add('active');
+  updateNav();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleAnswer(btn) {
+  const box = btn.nextElementSibling;
+  if (box.style.display === 'block') {
+    box.style.display = 'none';
+    btn.textContent = 'Show Answer';
+  } else {
+    box.style.display = 'block';
+    btn.textContent = 'Hide Answer';
+  }
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') changeSlide(1);
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') changeSlide(-1);
+});
+
+updateNav();
+</script>
+</body>
+</html>
